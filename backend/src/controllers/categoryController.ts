@@ -1,0 +1,9 @@
+import { z } from 'zod';
+import { Category } from '../models/Category.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
+
+const input = z.object({ name: z.string().trim().min(2).max(100), slug: z.string().trim().min(2).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), description: z.string().max(1000).optional(), image: z.string().url().optional(), displayOrder: z.number().int().default(0), status: z.enum(['active', 'inactive']).default('active') });
+export const listCategories = asyncHandler(async (_req, res) => { const categories = await Category.find({ status: 'active' }).sort({ displayOrder: 1, name: 1 }).lean(); res.json({ success: true, data: { categories } }); });
+export const createCategory = asyncHandler(async (req, res) => { const parsed = input.safeParse(req.body); if (!parsed.success) { res.status(422).json({ success: false, message: parsed.error.issues[0]?.message }); return; } const category = await Category.create(parsed.data); res.status(201).json({ success: true, data: { category } }); });
+export const updateCategory = asyncHandler(async (req, res) => { const parsed = input.partial().safeParse(req.body); if (!parsed.success) { res.status(422).json({ success: false, message: parsed.error.issues[0]?.message }); return; } const category = await Category.findByIdAndUpdate(req.params.id, { $set: parsed.data }, { returnDocument: "after", runValidators: true }); if (!category) { res.status(404).json({ success: false, message: 'Category not found.' }); return; } res.json({ success: true, data: { category } }); });
+export const deleteCategory = asyncHandler(async (req, res) => { const category = await Category.findByIdAndUpdate(req.params.id, { status: 'inactive' }, { returnDocument: "after" }); if (!category) { res.status(404).json({ success: false, message: 'Category not found.' }); return; } res.json({ success: true, message: 'Category deactivated.' }); });

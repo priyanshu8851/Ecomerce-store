@@ -1,0 +1,8 @@
+import { z } from 'zod';
+import { User } from '../models/User.js';
+import { Product } from '../models/Product.js';
+import { asyncHandler } from '../middleware/asyncHandler.js';
+
+export const updateProfile = asyncHandler(async (req, res) => { const input = z.object({ name: z.string().trim().min(2).max(100), phone: z.string().max(30).optional().default('') }).safeParse(req.body); if (!input.success) { res.status(422).json({ success: false, message: input.error.issues[0]?.message }); return; } const user = await User.findByIdAndUpdate((res.locals.user as { _id: string })._id, input.data, { returnDocument: "after" }).select('name email phone role mustChangePassword'); res.json({ success: true, data: { user } }); });
+export const getWishlist = asyncHandler(async (_req, res) => { const user = await User.findById((res.locals.user as { _id: string })._id).populate('wishlist').select('wishlist'); res.json({ success: true, data: { products: user?.wishlist ?? [] } }); });
+export const toggleWishlist = asyncHandler(async (req, res) => { const userId = (res.locals.user as { _id: string })._id; const product = await Product.findOne({ _id: req.params.productId, status: 'published' }).select('_id'); if (!product) { res.status(404).json({ success: false, message: 'Product not found.' }); return; } const user = await User.findById(userId); const existing = user!.wishlist.some(id => id.toString() === product.id); if (existing) user!.wishlist = user!.wishlist.filter(id => id.toString() !== product.id); else user!.wishlist.push(product._id); await user!.save(); res.json({ success: true, data: { saved: !existing, wishlist: user!.wishlist } }); });

@@ -1,0 +1,4 @@
+export type Category = { _id: string; name: string; slug: string; image?: string; description?: string };
+export type Product = { _id: string; name: string; slug: string; sku: string; description: string; shortDescription: string; basePrice: number; salePrice?: number; currency: string; images: { url: string; alt?: string }[]; stock: number; status?: 'draft' | 'published' | 'archived'; category: Category | string; customizable: boolean; customizationOptions: Record<string, unknown>; featured: boolean; trending: boolean; bestSeller: boolean; rating: number; reviewCount: number; sizes: string[]; colors: { name: string; hex: string }[] };
+export type User = { id: string; name: string; email: string; role: 'customer' | 'super_admin'; mustChangePassword?: boolean };
+export const money = (value: number, currency = 'INR') => new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
