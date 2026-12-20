@@ -1,4 +1,8 @@
 import { api } from './api';
+
+export async function fetchCart() {
+  return (await api.get('/cart')).data.data;
+}
 import type { Category, Product, User } from '../types';
 
 export const fetchProducts = async (params: Record<string, string | number> = {}) => (await api.get('/products', { params })).data.data as { products: Product[]; page: number; pages: number; total: number };
